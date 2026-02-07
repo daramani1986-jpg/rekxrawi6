@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="ku" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
+    <title>ڕێکخراوی شەش</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;700;900&display=swap" rel="stylesheet">
+    
+    <script src="https://www.gstatic.com/firebasejs/9.1.3/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.1.3/firebase-database-compat.js"></script>
+
+    <style>
+        :root { --gold: #D4AF37; --gold-hover: #f1c40f; --royal-brown: #3d2b1f; --royal-bg: #0f0f0f; --card-bg: #1e1e1e; }
+        body { font-family: 'Noto Sans Arabic', sans-serif; background: var(--royal-bg); color: white; margin: 0; min-height: 100vh; display: flex; flex-direction: column; }
+        .header { background: linear-gradient(to right, #2c1e14, var(--royal-brown)); border-bottom: 4px solid var(--gold); padding: 20px 40px; display: flex; justify-content: space-between; align-items: center; }
+        .info-bar { background: var(--gold); color: black; padding: 10px 0; font-weight: bold; overflow: hidden; position: relative; }
+        .marquee-text { display: inline-block; white-space: nowrap; padding-left: 100%; animation: marquee 25s linear infinite; }
+        @keyframes marquee { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+        .container { padding: 20px; max-width: 1400px; margin: auto; flex: 1; width: 100%; box-sizing: border-box; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-bottom: 25px; }
+        .stat-card { border-radius: 12px; padding: 20px; text-align: center; font-weight: bold; font-size: 18px; box-shadow: 0 4px 15px rgba(0,0,0,0.4); }
+        .stat-1 { background: #d35400; } .stat-2 { background: #27ae60; } .stat-3 { background: #2980b9; } .stat-4 { background: #8e44ad; }
+        .btn-royal { background: var(--gold); color: black; border: none; padding: 10px 18px; border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.3s; margin: 3px; font-family: inherit; }
+        .btn-royal:hover { background: var(--gold-hover); transform: scale(1.05); }
+        .login-btn { width: 100%; margin-top: 15px; padding: 12px; font-size: 16px; }
+        .table-wrapper { overflow-x: auto; background: var(--card-bg); border-radius: 12px; border: 1px solid #333; }
+        table { width: 100%; border-collapse: collapse; min-width: 1100px; }
+        th { background: var(--gold); color: black; padding: 12px; font-weight: 900; border: 1px solid #444; }
+        td { border: 1px solid #333; padding: 8px; text-align: center; }
+        input, select { background: #2a2a2a; color: white; border: 1px solid #444; padding: 10px; border-radius: 6px; text-align: center; width: 95%; font-family: inherit; }
+        .restricted { display: none !important; }
+        .zone-card { background: var(--card-bg); border: 1px solid rgba(212, 175, 55, 0.3); border-radius: 15px; padding: 20px; text-align: center; }
+        .royal-footer { background: linear-gradient(to top, #000, #1a1a1a); border-top: 3px solid var(--gold); padding: 30px; text-align: center; margin-top: 50px; }
+    </style>
+</head>
+<body>
+
+<div id="loginPage" style="height:100vh; display:flex; align-items:center; justify-content:center; background: radial-gradient(circle, #2c1e14, #000);">
+    <div style="background:#1a1a1a; border:2px solid var(--gold); border-radius:20px; padding:40px; width:320px; text-align:center;">
+        <img src="https://i.ibb.co/nszXpkST/KDP-logo-svg.png" style="width:80px; margin-bottom:20px;">
+        <h2 style="color:var(--gold);">ڕێکخراوی شەش</h2>
+        <input type="text" id="userInp" placeholder="ناوی بەکارهێنەر" style="margin-bottom:10px;">
+        <input type="password" id="passInp" placeholder="وشەی نهێنی">
+        <button onclick="handleLogin()" class="btn-royal login-btn">چوونە ژوورەوە</button>
+    </div>
+</div>
+
+<div id="mainApp" style="display:none;">
+    <div class="header">
+        <h1 style="font-size: 38px; color: var(--gold);">ڕێکخراوی شەش ناوچەی مامۆستایان</h1>
+        <img src="https://i.ibb.co/nszXpkST/KDP-logo-svg.png" style="width:60px;">
+    </div>
+
+    <div class="info-bar"><div class="marquee-text">بەخێرهاتن بۆ سیستەمی دیجیتاڵی ڕێکخراوی شەش ناوچەی مامۆستایان 🌹 هیوای سەرکەوتنتان بۆ دەخوازم🌹 تکایە زانیارییەکان بە وردی و بە پێی هەڤاڵانی فعلی لە قوتابخانەکانی سنوری بنکەتان  تۆمار بکەن 🌹</div></div>
+
+    <div class="container">
+        <div id="statsSection" class="stats-grid">
+            <div class="stat-card stat-1">کۆی ئەندام: <span id="statTotal">0</span></div>
+            <div class="stat-card stat-2">قوتابخانەکان: <span id="statSchools">0</span></div>
+            <div class="stat-card stat-3">نێر: <span id="statMale">0</span></div>
+            <div class="stat-card stat-4">مێ: <span id="statFemale">0</span></div>
+        </div>
+
+        <div id="adminPanel">
+            <div class="restricted" style="text-align:center; margin-bottom:25px;">
+                <button id="waBtn" class="btn-royal" style="background:#25D366; color:white;" onclick="broadcastWhatsApp()">📢 نامەی گشتی</button>
+                <button id="heiaBtn" class="btn-royal" style="background:#3498db; color:white;" onclick="openHeia()">🏛 هەیئەی ڕێکخراو</button>
+                <button id="addZoneBtn" class="btn-royal" style="background:#8e44ad; color:white;" onclick="addZone()">➕ بنکەی نوێ</button>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+                <h3 style="color:var(--gold); margin:0;">📍 لیستی بنکەکان</h3>
+                <button class="btn-royal" style="background:#c0392b; color:white;" onclick="logout()">دەرچوون</button>
+            </div>
+            <div id="zoneList" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;"></div>
+        </div>
+
+        <div id="schoolPanel" style="display:none;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+                <button id="backToAdminBtn" class="btn-royal" onclick="showDashboard()">🏠 گەڕانەوە</button>
+                <h3 id="currentZoneTitle" style="color:var(--gold); margin:0;"></h3>
+                <div>
+                    <button class="btn-royal" style="background:#c0392b; color:white; display:none;" id="zoneLogout" onclick="logout()">دەرچوون</button>
+                    <button id="addSchBtn" class="btn-royal" style="background:#27ae60;" onclick="addSchool()">➕ قوتابخانەی نوێ</button>
+                </div>
+            </div>
+            <div id="schoolList" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px;"></div>
+        </div>
+
+        <div id="dataPanel" style="display:none;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+                <button class="btn-royal" onclick="showSchools(currentZone)">🔙 گەڕانەوە</button>
+                <div>
+                    <button class="btn-royal" style="background:#2c3e50; color:white;" onclick="downloadWord()">📄 Word</button>
+                    <button id="addMemberBtn" class="btn-royal" onclick="addRow()">+ ئەندام</button>
+                    <button id="saveDataBtn" class="btn-royal" style="background:#2ecc71;" onclick="saveData()">💾 پاشەکەوت</button>
+                </div>
+            </div>
+            <div class="table-wrapper"><table id="mainTable"><thead><tr><th>#</th><th>ناو</th><th>کۆد</th><th>پلە</th><th>پیشە</th><th>تەمەن</th><th>ڕەگەز</th><th>مۆبایل</th><th id="actionHead">کردار</th></tr></thead><tbody id="tableBody"></tbody></table></div>
+        </div>
+
+        <div id="heiaPanel" style="display:none;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:15px;">
+                <button class="btn-royal" onclick="showDashboard()">🏠 گەڕانەوە</button>
+                <h2 style="color:var(--gold); margin:0;">🏛 هەیئەی ڕێکخراو</h2>
+                <div>
+                    <button class="btn-royal" style="background:#2c3e50; color:white;" onclick="downloadHeiaWord()">📄 Word</button>
+                    <button class="btn-royal" style="background:#1f7244; color:white;" onclick="downloadHeiaExcel()">📊 Excel</button>
+                    <button id="addHeiaBtn" class="btn-royal" onclick="addHeiaRow()">+ ئەندام</button>
+                    <button id="saveHeiaBtn" class="btn-royal" style="background:#2ecc71;" onclick="saveHeia()">💾 پاشەکەوت</button>
+                </div>
+            </div>
+            <div class="table-wrapper"><table id="heiaTable"><thead><tr><th>#</th><th>ناو</th><th>پلە</th><th>پیشە</th><th>کۆد</th><th>تەمەن</th><th>مۆبایل</th><th id="heiaActionHead">کردار</th></tr></thead><tbody id="heiaTableBody"></tbody></table></div>
+        </div>
+    </div>
+
+    <footer class="royal-footer"><div style="color:var(--gold); font-weight:900;">ڕێکخراوی شەش ناوچەی مامۆستایان</div><div style="font-size:11px; color:var(--gold); margin-top:15px;">design by @mamosta samall © 2026 </div></footer>
+</div>
+
+<script>
+    const firebaseConfig = { apiKey: "AIzaSyD81jvhLQB4WLPxRwzuQVyiCCtK0C4_93g", databaseURL: "https://rekxraw-cd136-default-rtdb.firebaseio.com" };
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    let currentRole = localStorage.getItem('role') || "guest";
+    let currentZone = localStorage.getItem('zone') || "";
+    let localRows = [], heiaRows = [], activeSch = "";
+
+    const partyRanks = ["لێپرسراوی ڕێکخراو", "کارگێڕی ڕێکخراو", "بەرپرسی بنکە", "جێگری یەکەم", "جێگری دووەم", "ئەندام"];
+    const jobOptions = ["بەڕێوەبەر", "یاریدەدەر", "مامۆستا", "توێژەر", "نووسەر", "خۆبەخش","کارگوزار", "پاسەوان"];
+
+    function handleLogin() {
+        const u = document.getElementById('userInp').value.trim();
+        const p = document.getElementById('passInp').value;
+        if(u === "admin" && p === "@1986") login("admin", "");
+        else if((u === "emdad" && p === "2026") || (u === "vian" && p === "2027")) login("staff", "");
+        else if(p === "1986" && u.length >= 3) login("zone", u);
+        else alert("زانیارییەکان هەڵەیە!");
+    }
+
+    function login(r, z) { localStorage.setItem('role', r); localStorage.setItem('zone', z); location.reload(); }
+    function logout() { localStorage.clear(); location.reload(); }
+
+    window.onload = () => {
+        if(currentRole === "guest") return;
+        document.getElementById('loginPage').style.display = 'none';
+        document.getElementById('mainApp').style.display = 'block';
+        if(currentRole === 'staff') {
+            ['waBtn','addZoneBtn','addSchBtn','addMemberBtn','saveDataBtn','actionHead','addHeiaBtn','saveHeiaBtn','heiaActionHead'].forEach(id => { if(document.getElementById(id)) document.getElementById(id).style.display = 'none'; });
+        }
+        if(currentRole === 'admin' || currentRole === 'staff') document.querySelectorAll('.restricted').forEach(e => e.classList.remove('restricted'));
+        if(currentRole === 'zone') { 
+            document.getElementById('adminPanel').style.display='none'; 
+            document.getElementById('backToAdminBtn').style.display='none';
+            document.getElementById('zoneLogout').style.display='inline-block';
+            showSchools(currentZone); 
+        } else { loadZones(); }
+        updateStats();
+    };
+
+    function updateStats() {
+        db.ref('zones').on('value', snap => {
+            let t=0, m=0, f=0, sCount=0; const data = snap.val() || {};
+            const targetZones = (currentRole === 'zone') ? [currentZone] : Object.keys(data);
+            targetZones.forEach(z => { if(data[z]) { Object.keys(data[z]).forEach(s => { if(s!=='_info'){ sCount++; if(Array.isArray(data[z][s])) data[z][s].forEach(p=>{ if(p.name){ t++; if(p.gender==='مێ') f++; else m++; } }); } }); } });
+            document.getElementById('statTotal').innerText=t; document.getElementById('statSchools').innerText=sCount; document.getElementById('statMale').innerText=m; document.getElementById('statFemale').innerText=f;
+        });
+    }
+
+    function loadZones() {
+        db.ref('zones').on('value', snap => {
+            const list = document.getElementById('zoneList'); list.innerHTML = ""; const data = snap.val() || {};
+            Object.keys(data).forEach(z => {
+                let btns = (currentRole === 'admin') ? `<div style='margin-top:12px'><button class='btn-royal' onclick="renameZone('${z}')">گۆڕین</button><button class='btn-royal' style='background:#c0392b;color:white' onclick="deleteZone('${z}')">سڕینەوە</button></div>` : "";
+                list.innerHTML += `<div class="zone-card"><h3>📍 ${z}</h3><button class="btn-royal" onclick="showSchools('${z}')">کردنەوە</button>${btns}</div>`;
+            });
+        });
+    }
+
+    function showSchools(z) {
+        currentZone = z; document.getElementById('adminPanel').style.display='none'; document.getElementById('schoolPanel').style.display='block'; document.getElementById('dataPanel').style.display='none'; document.getElementById('heiaPanel').style.display='none';
+        document.getElementById('currentZoneTitle').innerText="📍 بنکەی " + z;
+        db.ref('zones/'+z).on('value', snap => {
+            const list = document.getElementById('schoolList'); list.innerHTML = ""; const data = snap.val() || {};
+            Object.keys(data).forEach(s => { if(s!=='_info'){
+                let btns = (currentRole==='admin' || currentRole==='zone') ? `<div><button style='color:var(--gold);background:none;border:none;cursor:pointer' onclick="renameSchool('${s}')">✏️</button><button style='color:#e74c3c;background:none;border:none;cursor:pointer' onclick="deleteSchool('${s}')">🗑</button></div>`:"";
+                list.innerHTML += `<div class="zone-card"><span>🏫 ${s}</span><br><br><button class="btn-royal" onclick="openTable('${s}')">بینین</button>${btns}</div>`;
+            }});
+        });
+    }
+
+    function openTable(s) { activeSch = s; document.getElementById('schoolPanel').style.display='none'; document.getElementById('dataPanel').style.display='block'; db.ref(`zones/${currentZone}/${activeSch}`).once('value', snap => { localRows = Array.isArray(snap.val())? snap.val() : []; render(); }); }
+
+    function render() {
+        const tb = document.getElementById('tableBody'); tb.innerHTML = "";
+        localRows.forEach((r, i) => {
+            let row = `<tr><td>${i+1}</td>
+                <td><input ${currentRole==='staff'?'disabled':''} value="${r.name||''}" oninput="localRows[${i}].name=this.value"></td>
+                <td><input ${currentRole==='staff'?'disabled':''} value="${r.pCode||''}" oninput="localRows[${i}].pCode=this.value"></td>
+                <td>${renderSelect(partyRanks, r.rank, `localRows[${i}].rank=this.value`, currentRole==='staff')}</td>
+                <td>${renderSelect(jobOptions, r.job, `localRows[${i}].job=this.value`, currentRole==='staff')}</td>
+                <td>${renderAgeSelect(r.age, `localRows[${i}].age=this.value`, currentRole==='staff')}</td>
+                <td><select ${currentRole==='staff'?'disabled':''} onchange="localRows[${i}].gender=this.value"><option value="نێر" ${r.gender==='نێر'?'selected':''}>نێر</option><option value="مێ" ${r.gender==='مێ'?'selected':''}>مێ</option></select></td>
+                <td><input ${currentRole==='staff'?'disabled':''} value="${r.phone||''}" oninput="localRows[${i}].phone=this.value"></td>`;
+            if(currentRole !== 'staff') row += `<td><button onclick="deleteMember(${i})" style="background:none;border:none;color:red;cursor:pointer">🗑</button></td>`;
+            tb.innerHTML += row + "</tr>";
+        });
+    }
+
+    function renderSelect(arr, curr, onch, dis) { let h=`<select ${dis?'disabled':''} onchange="${onch}">`; arr.forEach(v=>h+=`<option value="${v}" ${curr==v?'selected':''}>${v}</option>`); return h+`</select>`; }
+    function renderAgeSelect(curr, onch, dis) { let h=`<select ${dis?'disabled':''} onchange="${onch}">`; for(let y=2010; y>=1950; y--) h+=`<option value="${y}" ${curr==y?'selected':''}>${y}</option>`; return h+`</select>`; }
+
+    function saveData() { db.ref(`zones/${currentZone}/${activeSch}`).set(localRows).then(()=>alert("💾 پاشەکەوت کرا")); }
+    function addRow() { localRows.push({name:'',pCode:'',rank:'ئەندام',job:'مامۆستا',age:'1990',gender:'نێر',phone:''}); render(); }
+    function deleteMember(idx) { if(confirm("بسڕێتەوە؟")) { localRows.splice(idx,1); render(); } }
+
+    function openHeia() { document.getElementById('adminPanel').style.display='none'; document.getElementById('heiaPanel').style.display='block'; db.ref('heia_staff').once('value', s => { heiaRows = s.val() || []; renderHeia(); }); }
+    function renderHeia() {
+        const tb = document.getElementById('heiaTableBody'); tb.innerHTML = "";
+        heiaRows.forEach((r, i) => {
+            let row = `<tr><td>${i+1}</td>
+                <td><input ${currentRole==='staff'?'disabled':''} value="${r.name||''}" oninput="heiaRows[${i}].name=this.value"></td>
+                <td>${renderSelect(partyRanks, r.rank, `heiaRows[${i}].rank=this.value`, currentRole==='staff')}</td>
+                <td>${renderSelect(jobOptions, r.job, `heiaRows[${i}].job=this.value`, currentRole==='staff')}</td>
+                <td><input ${currentRole==='staff'?'disabled':''} value="${r.pCode||''}" oninput="heiaRows[${i}].pCode=this.value"></td>
+                <td>${renderAgeSelect(r.age, `heiaRows[${i}].age=this.value`, currentRole==='staff')}</td>
+                <td><input ${currentRole==='staff'?'disabled':''} value="${r.phone||''}" oninput="heiaRows[${i}].phone=this.value"></td>`;
+            if(currentRole !== 'staff') row += `<td><button onclick="heiaRows.splice(${i},1);renderHeia()" style="background:none;border:none;color:red;cursor:pointer">🗑</button></td>`;
+            tb.innerHTML += row + "</tr>";
+        });
+    }
+    function saveHeia() { db.ref('heia_staff').set(heiaRows).then(()=>alert("💾 پاشەکەوت کرا")); }
+    function addHeiaRow() { heiaRows.push({name:'',rank:'ئەندام',job:'مامۆستا',pCode:'',age:'1990',phone:''}); renderHeia(); }
+
+    function showDashboard() { if(currentRole==='zone') showSchools(currentZone); else location.reload(); }
+    function addSchool() { let n = prompt("ناوی قوتابخانە:"); if(n) db.ref(`zones/${currentZone}/${n}`).set([{name:''}]); }
+    function addZone() { let n = prompt("ناوی بنکە:"); if(n) db.ref('zones/'+n+'/_info').set({c:1}); }
+    function renameZone(o) { let n = prompt("ناوی نوێ:",o); if(n) db.ref('zones/'+o).once('value', s=> { db.ref('zones/'+n).set(s.val()).then(()=>db.ref('zones/'+o).remove()); }); }
+    function deleteZone(z) { if(confirm('بسڕێتەوە؟')) db.ref('zones/'+z).remove(); }
+    function renameSchool(o) { let n = prompt("ناوی نوێ:",o); if(n) db.ref(`zones/${currentZone}/${o}`).once('value', s=> { db.ref(`zones/${currentZone}/${n}`).set(s.val()).then(()=>db.ref(`zones/${currentZone}/${o}`).remove()); }); }
+    function deleteSchool(s) { if(confirm('بسڕێتەوە؟')) db.ref(`zones/${currentZone}/${s}`).remove(); }
+
+    // --- Export Functions ---
+    function saveFile(data, filename, type) {
+        const blob = new Blob(['\ufeff', data], { type: type });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url; link.download = filename; link.click();
+    }
+
+    function downloadWord() {
+        let content = `<html><head><meta charset='utf-8'><style>@page Section1 { size: 841.9pt 595.3pt; margin: 0.5in; } div.Section1 { page: Section1; } table { border-collapse: collapse; width: 100%; direction: rtl; } th, td { border: 1px solid black; padding: 8px; text-align: center; font-family: 'Arial'; }</style></head>
+        <body><div class='Section1'><h2 style='text-align:center'>ڕێکخراوی شەش - ${activeSch}</h2><table border='1'><thead><tr><th>#</th><th>ناو</th><th>کۆد</th><th>پلە</th><th>پیشە</th><th>تەمەن</th><th>ڕەگەز</th><th>مۆبایل</th></tr></thead><tbody>
+        ${localRows.map((r, i) => `<tr><td>${i+1}</td><td>${r.name||''}</td><td>${r.pCode||''}</td><td>${r.rank||''}</td><td>${r.job||''}</td><td>${r.age||''}</td><td>${r.gender||''}</td><td>${r.phone||''}</td></tr>`).join('')}
+        </tbody></table></div></body></html>`;
+        saveFile(content, `Raport-${activeSch}.doc`, 'application/msword');
+    }
+
+    
+    function downloadHeiaWord() {
+        let content = `<html><head><meta charset='utf-8'><style>@page Section1 { size: 841.9pt 595.3pt; margin: 0.5in; } div.Section1 { page: Section1; } table { border-collapse: collapse; width: 100%; direction: rtl; } th, td { border: 1px solid black; padding: 8px; text-align: center; font-family: 'Arial'; }</style></head>
+        <body><div class='Section1'><h2 style='text-align:center'>ڕێکخراوی شەش - هەیئەی ڕێکخراو</h2><table border='1'><thead><tr><th>#</th><th>ناو</th><th>پلە</th><th>پیشە</th><th>کۆد</th><th>تەمەن</th><th>مۆبایل</th></tr></thead><tbody>
+        ${heiaRows.map((r, i) => `<tr><td>${i+1}</td><td>${r.name||''}</td><td>${r.rank||''}</td><td>${r.job||''}</td><td>${r.pCode||''}</td><td>${r.age||''}</td><td>${r.phone||''}</td></tr>`).join('')}
+        </tbody></table></div></body></html>`;
+        saveFile(content, `Heia-Raport.doc`, 'application/msword');
+    }
+
+    function downloadHeiaExcel() {
+        let content = `<html><head><meta charset='utf-8'></head><body><table border='1' style='direction:rtl;'><thead><tr style='background:#D4AF37'><th>#</th><th>ناو</th><th>پلە</th><th>پیشە</th><th>کۆد</th><th>تەمەن</th><th>مۆبایل</th></tr></thead><tbody>
+        ${heiaRows.map((r, i) => `<tr><td>${i+1}</td><td>${r.name||''}</td><td>${r.rank||''}</td><td>${r.job||''}</td><td>${r.pCode||''}</td><td>${r.age||''}</td><td>${r.phone||''}</td></tr>`).join('')}
+        </tbody></table></body></html>`;
+        saveFile(content, `Heia-Raport.xls`, 'application/vnd.ms-excel');
+    }
+
+    function broadcastWhatsApp() {
+        const msg = prompt("نامەکە بنووسە:"); if(!msg) return;
+        db.ref('zones').once('value', snap => {
+            const data = snap.val(); let phones = [];
+            Object.keys(data).forEach(z => Object.keys(data[z]).forEach(s => { if(Array.isArray(data[z][s])) data[z][s].forEach(p => { if(p.phone) phones.push(p.phone); }); }));
+            phones.forEach((ph, i) => setTimeout(() => { let cleanPh = ph.startsWith('07') ? '964' + ph.substring(1) : ph; window.open(`https://wa.me/${cleanPh}?text=${encodeURIComponent(msg)}`, '_blank'); }, i * 3500));
+        });
+    }
+</script>
+</body>
+</html>
